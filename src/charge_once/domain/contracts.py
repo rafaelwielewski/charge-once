@@ -4,6 +4,21 @@ from uuid import UUID
 from charge_once.domain.entities import Attempt, AttemptStatus, Order, Payment
 
 
+class Provider(ABC):
+    name: str
+
+    @abstractmethod
+    async def charge(self, reference: UUID, order: Order) -> AttemptStatus:
+        """Charges the card. OPEN means nobody knows: the money may have moved, or may still move."""
+
+    @abstractmethod
+    async def settle(self, reference: UUID, order: Order) -> AttemptStatus:
+        """Forces an end to a charge left OPEN.
+
+        NOT_CHARGED is a promise about the future too: this reference will never be charged.
+        """
+
+
 class PaymentRepository(ABC):
     @abstractmethod
     async def create(self, idempotency_key: str, order: Order) -> tuple[Payment, bool]:

@@ -8,6 +8,7 @@ packages = [{ include = "charge_once", from = "src" }]
 
 [tool.poetry.dependencies]
 python = ">=3.12,<3.14"
+httpx = "^0.29"
 psycopg = { extras = ["binary", "pool"], version = "^3.2" }
 pydantic = "^2.9"
 

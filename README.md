@@ -4,7 +4,7 @@ A payment router that switches between providers without charging anyone twice.
 
 Designed by me, implemented with AI coding agents (Claude Code), and validated with an automated test suite.
 
-**Work in progress.** This first part is the foundation: how a payment is stored, and the rule that makes a double charge impossible to record.
+**Work in progress.** Done so far: how a payment is stored, and how the router talks to a provider without fooling itself about the answer.
 
 ## The rule
 
@@ -22,6 +22,22 @@ An attempt is written as `open` *before* the request leaves. While it stays `ope
 | `approved` | Charged | No |
 | `declined` | The card was refused | No, the payment has ended |
 | `not_charged`, `refused` | Proof that nothing was charged | Yes |
+
+## What each answer proves
+
+| What happened | What it proves | Recorded as |
+| --- | --- | --- |
+| Approved or declined | The provider decided | `approved`, `declined` |
+| Connection refused, 401, 403, 404, 429 | The charge never started | `not_charged` |
+| 400, 422 | The same, but the order is to blame, not the provider | `refused` |
+| Timeout, dropped connection, 5xx, any other error, unreadable body | Nothing | `open` |
+
+An `open` charge has to be settled, and how depends on what the provider promises:
+
+- **It guarantees cancellation by reference**, even if the cancel arrives before the charge. The router cancels. "Cancelled" is proof that nothing was charged and never will be. "Too late, already approved" is good news: the sale is done.
+- **It does not.** The router repeats the charge there with the same reference, which the provider must treat as the same charge. Square's [cancel by idempotency key](https://developer.squareup.com/reference/square/payments-api/cancel-payment-by-idempotency-key), for example, succeeds without doing anything when it finds no payment, so a success is not proof.
+
+A refusal while settling refuses that request, and says nothing about the charge sent before it. The attempt stays `open`.
 
 ## Who may write
 
@@ -41,7 +57,6 @@ make down     # removes the test database
 
 ## Next
 
-1. Talking to providers, and what each kind of silence proves.
-2. The route of a sale, and settling the ones left in doubt.
-3. Cutting off a provider in trouble, and bringing it back little by little.
-4. The API, three fake providers and a simulated outage.
+1. The route of a sale, and settling the ones left in doubt.
+2. Cutting off a provider in trouble, and bringing it back little by little.
+3. The API, three fake providers and a simulated outage.
