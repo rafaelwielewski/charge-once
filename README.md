@@ -4,7 +4,7 @@ A payment router that switches between providers without charging anyone twice.
 
 Designed by me, implemented with AI coding agents (Claude Code), and validated with an automated test suite.
 
-**Work in progress.** Done so far: storing payments, talking to providers, the whole route of a sale, and choosing who gets the next one. The API comes last.
+**Work in progress.** The router works from end to end, with an API and three fake providers. The simulation that proves it comes next.
 
 ## The rule
 
@@ -70,16 +70,27 @@ The process serving a payment can die, or freeze and come back. Another one then
 
 Past a deadline, nobody takes the payment over any more. Providers forget idempotency keys ([Stripe may after 24 hours](https://docs.stripe.com/api/idempotent_requests)), so from then on a person has to look at it.
 
-## Run the tests
+## Run it
 
 Needs Docker, Python 3.12 and [Poetry](https://python-poetry.org).
 
 ```bash
 make install
 make test
-make down     # removes the test database
 ```
+
+`make up` leaves everything running. Two API instances listen on ports 18411 and 18412, the fake providers on 18413.
+
+```bash
+curl -i localhost:18411/payments -H 'Idempotency-Key: order-1' -H 'Content-Type: application/json' \
+  -d '{"amount_cents": 4990, "currency": "BRL", "card_token": "tok_visa"}'
+
+curl -X PUT localhost:18413/atlas/mode/slow    # or mute, blackout, healthy
+curl localhost:18411/providers                 # share of the sales each provider may take
+```
+
+`make down` removes everything.
 
 ## Next
 
-The API, three fake providers and a simulated outage.
+A simulated outage that compares this router with the usual ways of switching, and counts the double charges of each.

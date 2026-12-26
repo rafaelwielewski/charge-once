@@ -1,5 +1,26 @@
 name: charge-once
 
+x-app: &app
+  build: .
+  image: charge-once
+  mem_limit: 256m
+  environment: &environment
+    CHARGE_ONCE_DATABASE_URL: postgresql://charge_once:charge_once@postgres/charge_once
+    CHARGE_ONCE_REDIS_URL: redis://redis
+    CHARGE_ONCE_PROVIDERS: >-
+      [{"name": "atlas", "url": "http://simulator:8000/atlas", "guarantees_cancel": true},
+       {"name": "boreal", "url": "http://simulator:8000/boreal", "guarantees_cancel": true},
+       {"name": "cobalt", "url": "http://simulator:8000/cobalt", "guarantees_cancel": false}]
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+x-http-healthcheck: &http-healthcheck
+  test: python -c "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/openapi.json')"
+  interval: 10s
+  start_period: 30s
+  start_interval: 500ms
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -15,3 +36,27 @@ services:
     ports: ['127.0.0.1:56391:6379']
     healthcheck: { test: redis-cli ping, interval: 1s, retries: 30 }
     mem_limit: 64m
+
+  api-1: &api
+    <<: *app
+    command: uvicorn charge_once.presentation.api:app --host 0.0.0.0 --port 8000 --no-access-log
+    ports: ['127.0.0.1:18411:8000']
+    healthcheck: *http-healthcheck
+
+  api-2:
+    <<: *api
+    ports: ['127.0.0.1:18412:8000']
+
+  resolver:
+    <<: *app
+    command: python -m charge_once.presentation.resolver
+    init: true
+    restart: unless-stopped
+
+  simulator:
+    <<: *app
+    command: uvicorn charge_once.simulator.app:app --host 0.0.0.0 --port 8000 --no-access-log
+    environment: {}
+    depends_on: []
+    ports: ['127.0.0.1:18413:8000']
+    healthcheck: *http-healthcheck

@@ -1,7 +1,10 @@
-.PHONY: install down test lint format
+.PHONY: install up down test lint format
 
 install:
 	poetry install
+
+up:
+	docker compose up -d --build --wait
 
 down:
 	docker compose down -v

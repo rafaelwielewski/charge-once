@@ -8,10 +8,13 @@ packages = [{ include = "charge_once", from = "src" }]
 
 [tool.poetry.dependencies]
 python = ">=3.12,<3.14"
+fastapi = "^0.168"
 httpx = "^0.29"
 psycopg = { extras = ["binary", "pool"], version = "^3.2" }
 pydantic = "^2.9"
+pydantic-settings = "^2.7"
 redis = "^8.0"
+uvicorn = "^0.58"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^9.2"
