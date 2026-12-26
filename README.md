@@ -4,7 +4,7 @@ A payment router that switches between providers without charging anyone twice.
 
 Designed by me, implemented with AI coding agents (Claude Code), and validated with an automated test suite.
 
-**Work in progress.** Done so far: how a payment is stored, and how the router talks to a provider without fooling itself about the answer.
+**Work in progress.** Done so far: storing payments, talking to providers, and the whole route of a sale. The API comes last.
 
 ## The rule
 
@@ -39,6 +39,24 @@ An `open` charge has to be settled, and how depends on what the provider promise
 
 A refusal while settling refuses that request, and says nothing about the charge sent before it. The attempt stays `open`.
 
+## The route of a sale
+
+```mermaid
+flowchart LR
+    S[sale] --> A[open attempt] --> C[charge]
+    C -- answered --> E[approved / declined]
+    C -- refused at the door --> N[next provider]
+    C -- silence --> D[settle]
+    D -- proof it will never charge --> N
+    D -- it had charged --> E
+    D -- silence --> P[processing] --> R[resolver] --> D
+```
+
+- **A declined card is a final answer.** It is not shopped around.
+- **There is a time budget.** When it is over, the router stops trying new providers.
+- **The resolver finishes what was abandoned**, by a silent provider or by a process that died halfway. It never tries another provider: by then the customer has left.
+- **Each provider has a share of the sales.** A recovering one gets only part of them, and is still tried last when the others fail. If every provider is cut off, health is ignored and the preferred order is used, the same idea as Envoy's [panic threshold](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/panic_threshold).
+
 ## Who may write
 
 The process serving a payment can die, or freeze and come back. Another one then takes the payment over and increases its `lease`. Every write locks the payment and checks that number, so the old owner finds out it lost the payment instead of writing over the new one.
@@ -57,6 +75,5 @@ make down     # removes the test database
 
 ## Next
 
-1. The route of a sale, and settling the ones left in doubt.
-2. Cutting off a provider in trouble, and bringing it back little by little.
-3. The API, three fake providers and a simulated outage.
+1. Measuring each provider's health, cutting off one in trouble and bringing it back little by little.
+2. The API, three fake providers and a simulated outage.

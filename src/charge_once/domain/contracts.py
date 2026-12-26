@@ -19,6 +19,16 @@ class Provider(ABC):
         """
 
 
+class HealthBoard(ABC):
+    @abstractmethod
+    async def shares(self, providers: list[str]) -> dict[str, int]:
+        """Percentage of the payments each provider should receive right now."""
+
+    @abstractmethod
+    async def report(self, provider: str, healthy: bool, seconds: float) -> None:
+        """Records how a charge went and how long it took."""
+
+
 class PaymentRepository(ABC):
     @abstractmethod
     async def create(self, idempotency_key: str, order: Order) -> tuple[Payment, bool]:

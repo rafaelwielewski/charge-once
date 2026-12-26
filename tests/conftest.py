@@ -8,6 +8,7 @@ from psycopg_pool import AsyncConnectionPool
 from charge_once.domain.entities import Order
 from charge_once.infrastructure import payment_repository
 from charge_once.infrastructure.payment_repository import PostgresPaymentRepository
+from tests.fakes import FakeHealthBoard, FakeProvider
 
 DATABASE_URL = 'postgresql://charge_once:charge_once@127.0.0.1:55441/charge_once_test'
 SCHEMA = Path(payment_repository.__file__).with_name('schema.sql')
@@ -35,6 +36,21 @@ async def pool(database: None) -> AsyncIterator[AsyncConnectionPool]:
 @pytest.fixture
 def payments(pool: AsyncConnectionPool) -> PostgresPaymentRepository:
     return PostgresPaymentRepository(pool, stale_after_seconds=0, give_up_after_seconds=3600)
+
+
+@pytest.fixture
+def atlas() -> FakeProvider:
+    return FakeProvider('atlas')
+
+
+@pytest.fixture
+def boreal() -> FakeProvider:
+    return FakeProvider('boreal')
+
+
+@pytest.fixture
+def health() -> FakeHealthBoard:
+    return FakeHealthBoard()
 
 
 @pytest.fixture
