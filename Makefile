@@ -1,4 +1,4 @@
-.PHONY: install up down test lint format
+.PHONY: install up down test lint format demo
 
 install:
 	poetry install
@@ -20,3 +20,6 @@ lint:
 format:
 	poetry run ruff check --fix .
 	poetry run ruff format .
+
+demo: down up
+	poetry run python -m demo.incident

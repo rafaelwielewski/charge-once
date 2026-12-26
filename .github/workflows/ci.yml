@@ -18,3 +18,4 @@ jobs:
         with: { python-version: '3.12' }
       - run: pipx install poetry==2.4.1
       - run: make install lint test
+      - run: make demo
