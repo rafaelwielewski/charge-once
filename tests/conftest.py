@@ -4,6 +4,7 @@ from pathlib import Path
 import psycopg
 import pytest
 from psycopg_pool import AsyncConnectionPool
+from redis.asyncio import Redis
 
 from charge_once.domain.entities import Order
 from charge_once.infrastructure import payment_repository
@@ -11,6 +12,7 @@ from charge_once.infrastructure.payment_repository import PostgresPaymentReposit
 from tests.fakes import FakeHealthBoard, FakeProvider
 
 DATABASE_URL = 'postgresql://charge_once:charge_once@127.0.0.1:55441/charge_once_test'
+REDIS_URL = 'redis://127.0.0.1:56391/1'
 SCHEMA = Path(payment_repository.__file__).with_name('schema.sql')
 
 
@@ -36,6 +38,13 @@ async def pool(database: None) -> AsyncIterator[AsyncConnectionPool]:
 @pytest.fixture
 def payments(pool: AsyncConnectionPool) -> PostgresPaymentRepository:
     return PostgresPaymentRepository(pool, stale_after_seconds=0, give_up_after_seconds=3600)
+
+
+@pytest.fixture
+async def redis() -> AsyncIterator[Redis]:
+    async with Redis.from_url(REDIS_URL) as redis:
+        await redis.flushdb()
+        yield redis
 
 
 @pytest.fixture

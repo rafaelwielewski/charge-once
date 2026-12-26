@@ -4,7 +4,7 @@ A payment router that switches between providers without charging anyone twice.
 
 Designed by me, implemented with AI coding agents (Claude Code), and validated with an automated test suite.
 
-**Work in progress.** Done so far: storing payments, talking to providers, and the whole route of a sale. The API comes last.
+**Work in progress.** Done so far: storing payments, talking to providers, the whole route of a sale, and choosing who gets the next one. The API comes last.
 
 ## The rule
 
@@ -55,7 +55,14 @@ flowchart LR
 - **A declined card is a final answer.** It is not shopped around.
 - **There is a time budget.** When it is over, the router stops trying new providers.
 - **The resolver finishes what was abandoned**, by a silent provider or by a process that died halfway. It never tries another provider: by then the customer has left.
-- **Each provider has a share of the sales.** A recovering one gets only part of them, and is still tried last when the others fail. If every provider is cut off, health is ignored and the preferred order is used, the same idea as Envoy's [panic threshold](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/panic_threshold).
+
+## Who gets the next sale
+
+Each provider's last 20 answers live in Redis. When at least half of them are errors or slow (and there are at least 5), the provider is cut off for a few seconds. Then it gets 10% of the sales, and the share doubles with every 5 good answers. One bad answer while recovering cuts it again, for twice as long. Past its share, a recovering provider is still tried last, when the others fail.
+
+If every provider is cut off, health is ignored and the preferred order is used, the same idea as Envoy's [panic threshold](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/panic_threshold).
+
+Postgres holds what cannot be lost, Redis holds what can. If Redis dies, sales continue in the fixed order, though nothing steers them away from a provider in trouble.
 
 ## Who may write
 
@@ -75,5 +82,4 @@ make down     # removes the test database
 
 ## Next
 
-1. Measuring each provider's health, cutting off one in trouble and bringing it back little by little.
-2. The API, three fake providers and a simulated outage.
+The API, three fake providers and a simulated outage.

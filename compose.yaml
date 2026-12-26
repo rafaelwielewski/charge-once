@@ -8,3 +8,10 @@ services:
     volumes: ['./src/charge_once/infrastructure/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro']
     healthcheck: { test: pg_isready -h 127.0.0.1 -U charge_once, interval: 1s, retries: 60 }
     mem_limit: 256m
+
+  redis:
+    image: redis:8-alpine
+    command: redis-server --save ''
+    ports: ['127.0.0.1:56391:6379']
+    healthcheck: { test: redis-cli ping, interval: 1s, retries: 30 }
+    mem_limit: 64m

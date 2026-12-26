@@ -7,7 +7,7 @@ down:
 	docker compose down -v
 
 test:
-	docker compose up -d --wait postgres
+	docker compose up -d --wait postgres redis
 	poetry run pytest
 
 lint:
